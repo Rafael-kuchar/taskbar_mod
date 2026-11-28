@@ -1,0 +1,47 @@
+name: Build APK
+
+on:
+  push:
+    paths:
+      - projeto.zip
+      - .github/workflows/build-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: unzip -q projeto.zip -d projeto
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: |
+          cd "$(dirname "$(find projeto -name gradlew | head -1)")"
+          chmod +x gradlew
+          ./gradlew assembleFreeDebug --stacktrace
+          cp app/build/outputs/apk/free/debug/*.apk "$GITHUB_WORKSPACE/Taskbar-mod.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Taskbar-mod
+          path: Taskbar-mod.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          prerelease: true
+          files: Taskbar-mod.apk
